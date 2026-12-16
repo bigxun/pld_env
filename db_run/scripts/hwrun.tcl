@@ -3,11 +3,20 @@ host hw_z2
 
 set timestamp [clock format [clock seconds] -format "%Y%m%d%H%M%S"]
 
+
+####SA Mode cfg
 xeset allowExtraForcing warn
 xeset mtHost
-
-xc on -xt0 -zt0 -thrun
+xc on -xt0 -zt0 -tbrun
 run -swap
+
+
+####ICE Mode cfg
+#xeset mtHost
+#run -nowait
+
+
+
 
 source scripts/probe.tcl
 #sdl -enable
