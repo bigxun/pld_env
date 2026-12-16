@@ -54,12 +54,6 @@ BFM_CDN_CSI2_PARAMS_0 := \
     +define+CON_CSI2_PPI_IF \
 
 
-#BFM_COMMON_PARAMS_1 := \
-    +dut+cdn_avip_utils_top \
-    -top cdn_avip_utils_top \
-    -f ${AVIP_ROOT}/cdn_avip_utils/misc/f_files/cpp/emu/dpi_mc/common_ixcom.f \
-    -f ${AVIP_ROOT}/cdn_csi2_avip/misc/f_files/cpp/emu/dpi_mc/ixcom.f \
-
 
 BFM_COMMON_PARAMS_1 := \
     -f ${AVIP_ROOT}/cdn_avip_utils/misc/f_files/cpp/emu/dpi_mc/common_ixcom.f \
