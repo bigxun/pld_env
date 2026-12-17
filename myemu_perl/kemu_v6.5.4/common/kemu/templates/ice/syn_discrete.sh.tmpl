@@ -1,0 +1,67 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: SYN (Discrete Flow — vavlog/vavhdl + vaelab)
+# ===========================================================================
+# This template generates the synthesis shell script (syn.sh).
+# All template variables are replaced at generation time.
+#
+# === RTL Analysis ===
+#   vavlog — Verilog/SystemVerilog analysis → working library
+#     -work <lib>          Working library (default: "work")
+#     -sv                  SystemVerilog support (always enabled)
+#     -f <filelist>        Input filelist(s)
+#     Passthrough options (via --vavlog-opt):
+#       +define+<M>=<V>      Macro definitions
+#       +incdir+<dir>        Include directory search path
+#       -L <lib>             Search library for unresolved modules
+#       -y <dir>             Module search directory
+#       -v <libfile>         Library file with resolved modules
+#       -assert              Enable SystemVerilog assertions
+#       -coverage <type>     Coverage instrumentation (b,f,e,a,all)
+#
+#   vavhdl — VHDL analysis → working library
+#     -work <lib>          Working library
+#     -f <filelist>        Input filelist(s)
+#     Passthrough options (via --vavhdl-opt):
+#       -87|-93|-02|-08      VHDL standard version
+#
+# Reference: xecmdref.pdf "vavlog" / "vavhdl", WXE 24.05
+
+{{#VERILOG_FL_OPTS}}
+vavlog \
+  -db2 \
+  -sv \
+  -atb \
+  -vaLib va.lib \
+  {{DEFINE_LIST}} \
+  {{VERILOG_FL_OPTS}} \
+  {{EXTRA_VAVLOG_OPT}}
+{{/VERILOG_FL_OPTS}}
+{{#VHDL_CMD_BLOCK}}
+{{VHDL_CMD_BLOCK}}
+{{/VHDL_CMD_BLOCK}}
+
+# === Elaboration & Synthesis (vaelab) ===
+#   vaelab — Elaborate + synthesize → gate-level Verilog netlist (.vg)
+#     -work <lib>            Working library
+#     <top_module>           Top-level module to synthesize
+#     -outputVlog <file>     Output Verilog netlist
+#     Passthrough options (via --vaelab-opt):
+#       -O<0-4>                Optimization level (0=none, 4=max)
+#       -no_autouniquify       Disable automatic uniquification
+#       -stats                 Print area/timing statistics
+#       -gen_script            Generate commands only (dry-run)
+#       -allow_duplicate_modules  Allow duplicate module definitions
+#       +delay_mode_zero       Zero-delay mode for synthesis
+#     Skip-module options (via --dummy-module):
+#       -SkipModule "+skipModule <mod1> <mod2> ..."
+#
+# Reference: xecmdref.pdf "vaelab", WXE 24.05
+
+vaelab \
+  {{VAELAB_SKIP_OPTS}} \
+  {{TOP_MODULE}} \
+  -outputVlog {{TOP_NETLIST_NAME}}.vg \
+  -keepAllFlipFlop \
+  -vaLib va.lib \
+  {{EXTRA_VAELAB_OPT}}

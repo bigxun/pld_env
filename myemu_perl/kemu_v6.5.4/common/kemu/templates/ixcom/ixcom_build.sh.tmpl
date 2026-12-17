@@ -1,0 +1,42 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: IXCOM Basic Compilation (Single-Step)
+# ===========================================================================
+# Single-step compilation flow: executes ixcom in unified mode.
+# All filelists are analyzed into default work library.
+
+mkdir -p ./WORK
+echo "[KEMU] Starting IXCOM Single-Step compilation..."
+
+{{#IXCOM_HW_MODE}}
+ixcom \
+  +sv -uw -libmaprc libmap.rc \
+  -dut={{DUT_MODULE}}{{#CLOCK_FREQUENCIES}}={{CLK_MODULE}}{{/CLOCK_FREQUENCIES}} \
+  -top {{TOP_MODULE}} \
+{{#CLOCK_FREQUENCIES}}  -top {{CLK_MODULE}} \
+  -timescale {{CLK_TIMESCALE}} \
+{{/CLOCK_FREQUENCIES}}  -ixua -targetTop={{TOP_MODULE}} -rtlNameForGenerate -tran_relax -tb_import_systf=stop \
+  -ignoreSimVerCheck -zilchk warn \
+{{#IXCOM_WIPE_BBCELLS}}  {{IXCOM_WIPE_BBCELLS}} \
+{{/IXCOM_WIPE_BBCELLS}}  -Vdelabargs "{{#PARALLEL_HDLICE}}-parallel {{PARALLEL_HDLICE}} {{/PARALLEL_HDLICE}}-keepAllSymbol -keepAllFlipFlop {{IXCOM_INSTANCE_STUBS}} {{IXCOM_MODULE_STUBS}}{{#CLOCK_FREQUENCIES}} -iscDelay={{CLK_MODULE}}{{/CLOCK_FREQUENCIES}}" \
+{{#HAS_IMPT_QEL}}  -xecompile import=impt.qel \
+{{/HAS_IMPT_QEL}}{{#HAS_COMP_QEL}}  -xecompile compile=comp.qel \
+{{/HAS_COMP_QEL}}{{#XECOMPILE_ARGS}}  -xecompileargs "{{XECOMPILE_ARGS}}" \
+{{/XECOMPILE_ARGS}}  {{EXTRA_XECOMPILE_OPT}} \
+  {{EXTRA_IXCOM_OPT}}
+{{/IXCOM_HW_MODE}}
+{{^IXCOM_HW_MODE}}
+ixcom \
+  +sv -uw -libmaprc libmap.rc \
+  -dut={{DUT_MODULE}}{{#CLOCK_FREQUENCIES}}={{CLK_MODULE}}{{/CLOCK_FREQUENCIES}} \
+  -top {{TOP_MODULE}} \
+{{#CLOCK_FREQUENCIES}}  -top {{CLK_MODULE}} \
+  -timescale {{CLK_TIMESCALE}} \
+{{/CLOCK_FREQUENCIES}}  -targetTop={{TOP_MODULE}} -rtlNameForGenerate -tran_relax -tb_import_systf=stop \
+  -ignoreSimVerCheck -zilchk warn \
+{{#IXCOM_WIPE_BBCELLS}}  {{IXCOM_WIPE_BBCELLS}} \
+{{/IXCOM_WIPE_BBCELLS}}  -Vdelabargs "{{#PARALLEL_HDLICE}}-parallel {{PARALLEL_HDLICE}} {{/PARALLEL_HDLICE}}-keepAllSymbol -keepAllFlipFlop {{IXCOM_INSTANCE_STUBS}} {{IXCOM_MODULE_STUBS}}{{#CLOCK_FREQUENCIES}} -iscDelay={{CLK_MODULE}}{{/CLOCK_FREQUENCIES}}" \
+  {{EXTRA_IXCOM_OPT}}
+{{/IXCOM_HW_MODE}}
+
+

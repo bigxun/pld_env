@@ -1,0 +1,108 @@
+puts "================================================="
+puts "\[KEMU\] Environment Variables Dump:"
+foreach key [lsort [array names ::env]] {
+    puts "  $key = $::env($key)"
+}
+puts "================================================="
+
+# ===========================================================================
+# Stage: COMP — Palladium ICE Compilation
+# ===========================================================================
+# This template generates comp.qel for xeCompile execution.
+#
+# === Compilation Options ===
+#   compilerOption {mode ice|ixcom}  — compile mode
+#   compilerOption {visionMode FV}   — FullVision debug
+#   design <lib> <top>               — target library and top module
+#
+# === Emulator Configuration (via --emu-mode) ===
+#   Default (file): emulatorConfiguration -add {file <config>} {boards <b>}
+#   Host mode:      emulatorConfiguration -add {host <host>} {boards <b>}
+#
+# === Clock Configuration ===
+#   clockOption          — ICE clocking technology (e.g., CAKE, SCM)
+#   source clocks.qel     — auto-generated clock frequency configuration script
+#
+# === Optional Features ===
+#   instanceStub <mod>   — black-box specific instances (via --dummy-module)
+#   source <target.qel>  — target-specific compile scripts
+#
+# Reference: compileICE.pdf "Compiling Designs for ICE Mode", WXE 24.05
+
+# Step 0: Set hierarchical name delimiter style
+delimiterRule Verilog
+
+# Step 1: Specify design
+{{#USER_COMMAND_PRE_DESIGN}}
+{{USER_COMMAND_PRE_DESIGN}}
+{{/USER_COMMAND_PRE_DESIGN}}
+design {{TOP_LIB}} {{TOP_MODULE}}
+{{#USER_COMMAND_POST_DESIGN}}
+{{USER_COMMAND_POST_DESIGN}}
+{{/USER_COMMAND_POST_DESIGN}}
+{{#CLOCK_OPTIONS}}
+{{CLOCK_OPTIONS}}
+{{/CLOCK_OPTIONS}}
+{{#CLK_CFG_SCRIPT}}
+source {{CLK_CFG_SCRIPT}}
+{{/CLK_CFG_SCRIPT}}
+
+# Step 2: Set compile options
+if {$clock_mode == 1 }  { compilerOption -add {enableMultiSampledIO 1} }
+compilerOption -add {mode {{MODE}}}
+compilerOption -add {visionMode FV}
+compilerOption -add {ioDelayUnit uatif}
+
+compilerOption -add {allowStopHDTarget OFF}
+
+
+# Step 3: Configure emulator
+{{EMU_CONFIG_BLOCK}}
+
+{{EMU_KEEPNET_BLOCK}}
+
+# Step 4: Source target-specific compile scripts
+{{#TARGET_COMPILE_SCRIPTS}}
+{{TARGET_COMPILE_SCRIPTS}}
+{{/TARGET_COMPILE_SCRIPTS}}
+
+
+
+# Step 5: Clock Configuration
+set ::env(KEMU_CFG) "{{CFG_NAME}}"
+set ::env({{CFG_NAME}}) 1
+
+
+# Step 6: (Optional) dummy instances
+{{#DUMMY_MODULE_STUBS}}
+{{DUMMY_MODULE_STUBS}}
+{{/DUMMY_MODULE_STUBS}}
+
+{{#DUMMY_INSTANCE_STUBS}}
+{{DUMMY_INSTANCE_STUBS}}
+{{/DUMMY_INSTANCE_STUBS}}
+
+# Step 7: Pre-compilation checks (DRC, flattening, loop-breaking)
+
+{{#USER_COMMAND_PRE_PRECOMPILE}}
+{{USER_COMMAND_PRE_PRECOMPILE}}
+{{/USER_COMMAND_PRE_PRECOMPILE}}
+precompile
+{{#USER_COMMAND_POST_PRECOMPILE}}
+{{USER_COMMAND_POST_PRECOMPILE}}
+{{/USER_COMMAND_POST_PRECOMPILE}}
+
+
+# Step 8: ICE target interface preparation
+{{#IS_ICE}}
+icePrepare
+{{/IS_ICE}}
+
+# Step 9: Compile for Palladium
+{{#USER_COMMAND_PRE_COMPILE}}
+{{USER_COMMAND_PRE_COMPILE}}
+{{/USER_COMMAND_PRE_COMPILE}}
+compile
+{{#USER_COMMAND_POST_COMPILE}}
+{{USER_COMMAND_POST_COMPILE}}
+{{/USER_COMMAND_POST_COMPILE}}

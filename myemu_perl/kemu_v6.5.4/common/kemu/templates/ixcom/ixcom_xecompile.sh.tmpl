@@ -1,0 +1,14 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage 3: IXCOM Hardware Compilation using xeCompile (-target xeCompile)
+# ===========================================================================
+mkdir -p ./WORK
+echo "[KEMU] Starting IXCOM Stage: xeCompile (reusing impt.qel & comp.qel)..."
+
+ixcom \
+  -target xeCompile \
+{{#HAS_IMPT_QEL}}  -xecompile import=impt.qel \
+{{/HAS_IMPT_QEL}}{{#HAS_COMP_QEL}}  -xecompile compile=comp.qel \
+{{/HAS_COMP_QEL}}{{#XECOMPILE_ARGS}}  -xecompileargs "{{XECOMPILE_ARGS}}" \
+{{/XECOMPILE_ARGS}}  {{EXTRA_XECOMPILE_OPT}} \
+  {{EXTRA_IXCOM_OPT}}

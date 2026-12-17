@@ -1,0 +1,18 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: IXCOM Multi-Step Compilation Pipeline
+# ===========================================================================
+echo "[KEMU] Running IXCOM Multi-Step Compilation Pipeline..."
+
+echo "[KEMU] Step 1: swmodel"
+csh ixcom_swmodel.sh
+
+{{#IXCOM_HW_MODE}}
+echo "[KEMU] Step 2: hdlice"
+csh ixcom_hdlice.sh
+
+echo "[KEMU] Step 3: xeCompile"
+csh ixcom_xecompile.sh
+{{/IXCOM_HW_MODE}}
+
+echo "[KEMU] IXCOM Multi-Step Compilation finished successfully."

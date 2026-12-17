@@ -1,0 +1,13 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage 2: IXCOM HDL-ICE Hardware Synthesis (-target hdlice)
+# ===========================================================================
+mkdir -p ./WORK
+echo "[KEMU] Starting IXCOM Stage: hdlice..."
+
+ixcom \
+  -target hdlice \
+  -ua \
+  +dut+{{DUT_MODULE}}{{#CLOCK_FREQUENCIES}}+{{CLK_MODULE}}{{/CLOCK_FREQUENCIES}} \
+{{#PARALLEL_HDLICE}}  -parallelHdliceAnalyze {{PARALLEL_HDLICE}} \
+{{/PARALLEL_HDLICE}}  {{EXTRA_IXCOM_OPT}}

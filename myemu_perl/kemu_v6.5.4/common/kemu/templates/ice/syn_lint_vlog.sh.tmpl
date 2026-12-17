@@ -1,0 +1,31 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: SYN (Discrete Flow — vavlog/vavhdl + vaelab)
+# ===========================================================================
+# This template generates the synthesis shell script (syn.sh).
+# All template variables are replaced at generation time.
+#
+# === RTL Analysis ===
+#   vavlog — Verilog/SystemVerilog analysis → working library
+#     -work <lib>          Working library (default: "work")
+#     -sv                  SystemVerilog support (always enabled)
+#     -f <filelist>        Input filelist(s)
+#     Passthrough options (via --vavlog-opt):
+#       +define+<M>=<V>      Macro definitions
+#       +incdir+<dir>        Include directory search path
+#       -L <lib>             Search library for unresolved modules
+#       -y <dir>             Module search directory
+#       -v <libfile>         Library file with resolved modules
+#       -assert              Enable SystemVerilog assertions
+#       -coverage <type>     Coverage instrumentation (b,f,e,a,all)
+#
+# Reference: xecmdref.pdf "vavlog" / "vavhdl", WXE 24.05
+
+{{#VERILOG_FL_OPTS}}
+vavlog \
+  -l vavlog_{{LIB_NAME}}.log \
+  -db2 \
+  -sv \
+  -atb {{WORK_OPT}}\
+  {{VERILOG_FL_OPTS}}{{EXTRA_VAVLOG_OPT}}
+{{/VERILOG_FL_OPTS}}

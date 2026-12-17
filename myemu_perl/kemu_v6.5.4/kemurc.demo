@@ -1,0 +1,182 @@
+# ==============================================================================
+# KEMU Configuration File (.kemurc) - 完整功能全览示例
+# ==============================================================================
+# 本文件列出了 KEMU 支持的所有可配置 Option 及其说明与示例。
+# KEMU 支持继承机制：如果当前目标配置未定义某参数，会向上一级或 [cfg.common] 查找。
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. 全局与公共配置 (Common Configuration)
+# ------------------------------------------------------------------------------
+[cfg.common]
+# (可选) 在此处填写的变量将作为所有其它 cfg 的兜底配置。
+# 例如，所有的 cfg 都共享相同的基础工作库或宏定义：
+# define_list = ["ASIC_MODE=1", "DEBUG_EN"]
+
+
+# ------------------------------------------------------------------------------
+# 2. IXCOM 混合仿真编译流程示例
+# ------------------------------------------------------------------------------
+[cfg.ixcom_full_demo]
+# =============================== 基础参数 =====================================
+work = "demo_work"               # 工作库名称
+top_module = "tb_top"            # 顶层 Module 名称
+top_lib = "work"                 # 顶层 Library 名称
+board = "0"                      # Palladium 硬件 Board 指定
+scdet3confg = "common/scd.conf"  # (File 模式下必填) 物理拓扑/时钟分配配置文件
+
+# =============================== 输入文件 =====================================
+verilog_filelist = ["rtl.f", "tb.f"]  # Verilog / SystemVerilog Filelist (支持多个合并)
+vhdl_filelist = ["legacy_ip.f"]       # VHDL Filelist
+
+# =============================== 编译控制 =====================================
+ixcom_mode = "hw"                # 仿真模式: hw (硬件仿真) 或 sw (纯软件 Xcelium 模型仿真)
+ixcom_comp = "multi"             # 编译策略: multi (多步增量) 或 single (单步)
+parallel_hdlice = 16             # IXCOM 多库编译时，底层 hdlice 阶段开启的并发线程数 (默认 8)
+
+# =============================== 工具参数透传 =================================
+# 均为数组形式，系统会自动以空格和换行拼接，透传给相应的底层 EDA 工具
+vlan_opt = ["+incdir+./include"]          # RTL Analysis 阶段附加参数 (Vlan)
+vhan_opt = ["-93"]                        # VHDL Analysis 阶段附加参数 (Vhan)
+ixcom_opt = ["-clean", "-max_threads 8"]  # IXCOM 主流附加参数
+xrun_opt = ["-timescale 1ns/1ps"]         # 软件模型生成阶段附加参数 (Xrun)
+
+# =============================== 多库并发解析 (Subsystem) =====================
+# 用于超大规模设计，将设计拆分为多个并行解析的 Library，从而大幅降低前端时间。
+# - 自动去重：底层会对所有 Filelist 执行全局拦截去重，剔除被多个库重复包含的文件。
+# - 增量防抖：若目标库 .f 时间戳无变化且物理库已存在，将秒级熔断跳过该库的重编译。
+[cfg.ixcom_full_demo.subsys]
+# 写法一：字典形式 (明确指定库名)
+lib_cpu = ["cpu_core.f"]
+lib_gpu = ["gpu_core.f"]
+
+# 写法二：二维数组形式 (全自动分配 subsys_1, subsys_2 库名)
+# subsys = [ ["cpu_core.f"], ["gpu_core.f"] ]
+
+# 同理，支持并行的 VHDL 多库解析
+[cfg.ixcom_full_demo.subsys_vhdl]
+lib_dsp = ["dsp_core.f"]
+# subsys_vhdl = [ ["dsp_core.f"] ]
+
+
+# ------------------------------------------------------------------------------
+# 3. ICE 纯硬件编译与运行时示例
+# ------------------------------------------------------------------------------
+[cfg.ice_full_demo]
+# =============================== 基础参数 =====================================
+work = "ice_work"
+top_module = "soc_top"
+top_lib = "SOC_TOP"
+board = "test_board"
+verilog_filelist = ["soc_top.f"]
+
+# =============================== 多库并发解析 (Subsystem) =====================
+# ICE 的 Discrete 模式同样完美支持 subsys（以及 subsys_vhdl）。
+# 依托底层的多源探针机制，所有子系统都能享受全局 Filelist 去重和基于 mtime 的增量编译特性。
+[cfg.ice_full_demo.subsys]
+lib_core = ["core.f"]
+lib_peri = ["peri.f"]
+# 也支持独立剥离出的 Common 和 Mem 库
+# [cfg.ice_full_demo.common_lib]
+# sys_mem = ["mem_lib.f"]
+
+[cfg.ice_full_demo2]
+# =============================== 工具参数透传 =================================
+vavlog_opt = ["-define ICE_MODE", "-j 16"] # 前端综合附加参数
+vavhdl_opt = []                            # VHDL 综合附加参数
+vaelab_opt = ["-flatten"]                  # vaelab Elaborate 附加参数
+xedebug_opt = ["-gui"]                     # xeDebug 启动参数
+
+# =============================== 黑盒与模块清洗 (Filelist 修改) ===============
+# 可以在不改动原始代码的情况下，通过 KEMU 在内存中处理 Filelist 和模块
+
+# 1. 文件剔除: 自动过滤掉 filelist 中的文件
+delete_list = ["old_dut.v", "sim_only.v"]            # 纯字符串精确匹配
+regex_delete_list = ["dummy\\.(v|sv)$", "VIP/.*"]    # 正则表达式匹配过滤
+
+# 2. 路径替换: 将 filelist 里的特定路径映射到新路径
+replace_map = ["/old_server/path/=/new_server/path/"] 
+regex_map = ["^/home/user/(.*)=/mnt/data/$1"]        # 正则捕获替换
+
+# 3. 模块级黑盒 (Blackbox/Stub) 替换
+wipe_module = ["complex_analog_ip"]                  # 在综合前彻底剔除该 Module 的解析
+verilog_filelist = ["b.f"]
+empty_map = ["analog_wrapper=analog_empty.v"]        # 将目标模块内容无缝替换为自定义的 empty 文件
+dummy_module = ["third_party_encrypted_ip"]          # 让 vaelab 自动将其切分为 stub (仅限 ICE 模式)
+dummy_inst = ["soc_top.u_pcie"]                      # 针对指定 Instance 实例将其变为空壳
+
+# =============================== 运行环境与变量注入 ===========================
+env_map = ["UVM_HOME=/tools/uvm_1.2", "DEBUG=1"]     # 运行时系统环境变量注入
+cake1 = true                                         # ICE 时钟模式选项 (cake1 或 cake2)
+
+# =============================== 探测与调试 (Probe & Debug) ===================
+keepnets = ["top.u_core.clk", "top.u_core.rst_n"]    # 在综合阶段强行保留信号不被优化掉 (防 dropout)
+
+# 波形 Dump 选项
+run_wave = "fsdb"                                    # 开启波形并指定格式 (fsdb, shm 等)
+dump_mode = "offline"                                # offline (快速离线转录) 或 online (同步抽取)
+dump_script = ["scripts/custom_probe.tcl"]           # 指定自定义探针脚本路径，覆盖默认的探针生成
+
+# SDL (软件驱动逻辑) 支持
+sdl_enable = true                                    # 开启 SDL 环境注入
+sdl_load_file = "env/my_sdl_path.sdl"                # 加载 SDL 配置文件
+# sdl_scope = "top.u_dut"                            # 指定 SDL 作用域 (选填)
+
+# 调试探针模式 (Probe mode)
+run_pm = "stb"                                       # 选项: stb (状态追踪), la (逻辑分析仪), vd (视觉调试)
+
+# =============================== 调度平台整合 (LSF) ===========================
+bsub = true                                          # 是否将 KEMU 的构建任务提交到 LSF
+bsub_queue = "normal"                                # 指定 LSF 队列名称
+bsub_opt = "-R 'rusage[mem=64000]' -W 24:00"         # 注入 LSF 资源约束参数
+
+# =============================== 高阶阶段 Hook 注入 ===========================
+# 针对 Palladium ICE 编译流 (Import -> Precompile -> Compile) 设立的挂载点
+# 可使用 TOML 的 """ 多行文本语法注入 Tcl 脚本
+
+# 1. 导入阶段 (执行 designImport 前后)
+user_command_pre_import = """
+puts "INFO: [Hook] Running Pre-Import custom logic"
+importOption {protection on}
+"""
+user_command_post_import = """
+puts "INFO: [Hook] Post-Import logic executed"
+"""
+
+# 2. 预编译阶段 (执行 precompile 前后)
+user_command_pre_precompile = """
+puts "INFO: [Hook] Custom logic before precompile"
+"""
+user_command_post_precompile = """
+puts "INFO: [Hook] Custom logic after precompile"
+"""
+
+# 3. 编译主阶段 (执行 compile 前后)
+user_command_pre_compile = """
+puts "INFO: [Hook] Applying dynamic compiler options before final compile"
+compilerOption -add {distributedMulticore ON}
+"""
+user_command_post_compile = """
+puts "INFO: [Hook] Custom logic after compile"
+"""
+
+# 4. 后处理/运行时脚本追加 (插入到 run.tcl 波形开启之后、run 之前)
+target_run_scripts = [
+  "puts \"INFO: Loading memory configuration...\"",
+  "source mem_init.tcl"
+]
+
+# 5. 编译时环境额外脚本加载 (在 xeCompile 阶段 source 加载)
+target_compile_scripts = [
+  "source overrides.qel"
+]
+
+[cfg.test_regression]
+subsys = [["a.f"], ["b.f"]]
+work = "test_work"
+top_module = "test_top"
+top_lib = "test_lib"
+board = "test_board"
+wipe_module = ["ModA"]
+verilog_filelist = ["b.f"]
+scdet3confg = "test_config"

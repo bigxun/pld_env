@@ -1,0 +1,15 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: Clock Generation
+# ===========================================================================
+echo "[KEMU] Generating Hardware Clock via ixclkgen..."
+
+{{#USER_COMMAND_PRE_CLKGEN}}
+{{USER_COMMAND_PRE_CLKGEN}}
+{{/USER_COMMAND_PRE_CLKGEN}}
+
+ixclkgen -input {{CLK_CFG_SCRIPT}} -output {{CLK_MODULE}}.sv -module {{CLK_MODULE}} -timescale {{CLK_TIMESCALE}} -use_ixc_clkgen -hierarchy "{{CLK_HIERARCHY}}" {{EXTRA_IXCLKGEN_OPT}}
+
+{{#USER_COMMAND_POST_CLKGEN}}
+{{USER_COMMAND_POST_CLKGEN}}
+{{/USER_COMMAND_POST_CLKGEN}}

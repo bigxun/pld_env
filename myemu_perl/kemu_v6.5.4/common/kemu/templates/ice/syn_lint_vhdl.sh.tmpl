@@ -1,0 +1,13 @@
+#!/bin/csh -fe
+# ===========================================================================
+# Stage: SYN (Discrete Flow — vavlog/vavhdl + vaelab)
+# ===========================================================================
+# This template generates the synthesis shell script (syn.sh).
+# All template variables are replaced at generation time.
+#
+# === RTL Analysis ===
+vavhdl \
+  -l vavhdl_{{LIB_NAME}}.log \
+  -db2 {{WORK_OPT}}\
+  {{VHDL_FL_OPTS}}{{EXTRA_VAVHDL_OPT}}
+

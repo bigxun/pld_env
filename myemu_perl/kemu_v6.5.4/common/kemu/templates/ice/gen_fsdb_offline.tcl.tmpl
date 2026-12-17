@@ -1,0 +1,25 @@
+# ===========================================================================
+# Stage: Offline FSDB Waveform Generation
+# ===========================================================================
+debug {{RUN_DBPATH}} -session {{SESSION_NAME}}
+host -offline {{PHY_NAME}}.phy
+database {{WAVEFORM_NAME}} -batch -numfiles {{WAVEFORM_NUMFILES}}
+{{#DUMP_TIME_UNIT}}
+xeset timeUnit {{DUMP_TIME_UNIT}}
+{{/DUMP_TIME_UNIT}}
+{{^DUMP_TIME_UNIT}}
+xeset timeUnit ns
+{{/DUMP_TIME_UNIT}}
+{{#DUMP_TRIGGER_POS}}
+xeset triggerPos {{DUMP_TRIGGER_POS}}
+{{/DUMP_TRIGGER_POS}}
+{{#DUMP_TRACE_MEM_SIZE}}
+xeset traceMemSize {{DUMP_TRACE_MEM_SIZE}}
+{{/DUMP_TRACE_MEM_SIZE}}
+
+{{#MT_HOST_CMD}}
+{{MT_HOST_CMD}}
+{{/MT_HOST_CMD}}
+{{PROBE_COMMANDS}}
+database -upload
+exit

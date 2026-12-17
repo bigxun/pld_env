@@ -1,0 +1,94 @@
+
+# ===========================================================================
+# Stage: RUN — ICE Runtime (xeDebug)
+# ===========================================================================
+# This template generates run.tcl for xeDebug execution.
+
+# --- Source Custom Utility Procs ---
+# These scripts are copied to the run directory by KEMU
+
+# source target_relocate.tcl
+# source setup.tcl
+# source dump.tcl
+
+# Step 1: Load Database
+# Note: RUN_SESSION defaults to the UserName. 
+# The system will automatically create a {{SESSION_NAME}}.Session directory to store runtime-related logs.
+# DB_PATH is `--cfg <cfg_name>` like `db_base` or `db_fpga`
+{{USER_COMMAND_PRE_DEBUG}}
+debug {{RUN_DBPATH}} -session {{SESSION_NAME}}
+{{USER_COMMAND_POST_DEBUG}}
+
+# ===========================================================================
+# Waveform Dumping Logic (Online / Offline)
+# ===========================================================================
+set KEMU_DUMP_WAVE {{DUMP_WAVE_ENABLED}}
+set dump_mode "{{DUMP_MODE}}"
+set wave_format "{{WAVEFORM_FORMAT}}"
+
+
+# Step 3: Setup Environment & Download
+{{#EMU_HOST}}
+host {{EMU_HOST}}
+{{/EMU_HOST}}
+{{USER_COMMAND_PRE_DOWNLOAD}}
+download
+{{USER_COMMAND_POST_DOWNLOAD}}
+
+if { $KEMU_DUMP_WAVE == 1 } {
+    puts "\[KEMU\] Configuring Offline Waveform Trace ({{PHY_NAME}})..."
+    database -open {{PHY_NAME}}
+{{#DUMP_TIME_UNIT}}
+    xeset timeUnit {{DUMP_TIME_UNIT}}
+{{/DUMP_TIME_UNIT}}
+{{^DUMP_TIME_UNIT}}
+    xeset timeUnit ns
+{{/DUMP_TIME_UNIT}}
+{{#DUMP_TRIGGER_POS}}
+    xeset triggerPos {{DUMP_TRIGGER_POS}}
+{{/DUMP_TRIGGER_POS}}
+{{#DUMP_TRACE_MEM_SIZE}}
+    xeset traceMemSize {{DUMP_TRACE_MEM_SIZE}}
+{{/DUMP_TRACE_MEM_SIZE}}
+
+{{PROBE_COMMANDS}}
+} elseif { $dump_mode == "online" } {
+    puts "\[KEMU\] Configuring Online Waveform Probes ({{WAVEFORM_NAME}})..."
+{{#DUMP_TRIGGER_POS}}
+    xeset triggerPos {{DUMP_TRIGGER_POS}}
+{{/DUMP_TRIGGER_POS}}
+{{#DUMP_TRACE_MEM_SIZE}}
+    xeset traceMemSize {{DUMP_TRACE_MEM_SIZE}}
+{{/DUMP_TRACE_MEM_SIZE}}
+
+{{PROBE_COMMANDS}}
+}
+
+
+{{USER_COMMAND_PRE_RUN}}
+
+
+
+run {{RUN_WAIT_FLAG}}
+
+if { "{{RUN_WAIT_FLAG}}" == "-nowait" } {
+{{#DUMP_TIME_UNIT}}
+    xeset timeUnit {{DUMP_TIME_UNIT}}
+{{/DUMP_TIME_UNIT}}
+{{^DUMP_TIME_UNIT}}
+    xeset timeUnit ns
+{{/DUMP_TIME_UNIT}}
+}
+
+{{USER_COMMAND_POST_RUN}}
+
+
+# ===========================================================================
+# Offline Waveform Preparation
+# ===========================================================================
+if { $KEMU_DUMP_WAVE == 1 } {
+    puts "\[KEMU\] Simulation finished/stopped. Preparing offline database..."
+    catch {waitWhileBusy}
+    database -prepareOffline
+    exit
+}

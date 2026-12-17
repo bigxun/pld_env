@@ -1,0 +1,51 @@
+# Specify the shell
+SHELL = /bin/csh
+
+# Define phony targets to prevent conflicts with files named the same
+.PHONY: help run run_gui run_batch clean
+
+# Default goal
+.DEFAULT_GOAL := help
+
+# ==============================================================================
+# Variables (can be overridden from command line, e.g., make run db=my_db_test)
+# ==============================================================================
+db     ?= db_base
+simdir ?= .
+tcl    ?= run.tcl
+
+# ==============================================================================
+# Targets
+# ==============================================================================
+
+help:
+	@echo "======================================================================"
+	@echo "                   KEMU Simulation Makefile Demo"
+	@echo "======================================================================"
+	@echo "Usage: "
+	@echo "  make run              - Start standard interactive simulation console"
+	@echo "  make run_gui          - Start simulation with GUI (SimVision)"
+	@echo "  make run_batch        - Run simulation in batch mode (non-blocking)"
+	@echo "  make run tcl=xxx.tcl  - Load a custom tcl script for the simulation"
+	@echo "  make clean            - Clean simulation residuals in simdir"
+	@echo ""
+	@echo "Variable Overrides:"
+	@echo "  make run db=xxx       - Switch target DB (overrides default db=$(db))"
+	@echo "======================================================================"
+
+# 1. Standard interactive mode (drops into xeDebug prompt)
+run:
+	kemu sim ice --cfg $(db) --simdir $(simdir) --run-tcl $(tcl)
+
+# 2. GUI debug mode (launches SimVision waveform/debug interface)
+run_gui:
+	kemu sim ice --cfg $(db) --simdir $(simdir) --run-tcl $(tcl) --run-gui
+
+# 3. Batch/Non-interactive mode (assumes run.tcl finishes execution automatically)
+run_batch:
+	kemu sim ice --cfg $(db) --simdir $(simdir) --run-tcl $(tcl) --run-wait
+
+# 4. Clean environment (uses kemu's clean functionality)
+clean:
+	kemu sim ice --cfg $(db) --simdir $(simdir) --clean
+	@echo "[OK] Simulation directory cleaned"

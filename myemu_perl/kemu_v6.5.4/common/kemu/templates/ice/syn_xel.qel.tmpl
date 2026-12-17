@@ -1,0 +1,49 @@
+puts "================================================="
+puts "\[KEMU\] Environment Variables Dump:"
+foreach key [lsort [array names ::env]] {
+    puts "  $key = $::env($key)"
+}
+puts "================================================="
+
+# ===========================================================================
+# Stage: SYN (XEL Integrated Flow — QEL commands)
+# ===========================================================================
+# This template generates syn.qel for xeCompile execution.
+# All template variables are replaced at generation time.
+#
+# === HDL Import ===
+#   hdlLang + hdlInputFile — Declare language and input filelist(s)
+#     hdlLang verilog | vhdl
+#     hdlInputFile -f <filelist>
+#   hdlImport — Analyze & import all declared sources into working library
+#
+# === Synthesis ===
+#   hdlSkipModule +skipModule <mod1> ... — Skip specified modules (via --dummy-module)
+#   hdlSynthesize <extra> <top> — Synthesize gate-level netlist
+#     Passthrough options (via --hdsynth-extra):
+#       -effort <low|medium|high>   Synthesis effort level
+#       -no_autoungroup             Disable automatic ungrouping
+#
+# Reference: xecmdref.pdf, XE Command Reference Manual, WXE 24.05
+
+# Step 1: Set working library
+hdlWorkPath {{WORK}}
+
+# Step 2: Declare language(s) and input file(s)
+{{#VERILOG_FL_OPTS}}
+hdlLang verilog
+hdlInputFile {{VERILOG_FL_OPTS}}
+{{/VERILOG_FL_OPTS}}
+{{#VHDL_FL_OPTS}}
+hdlLang vhdl
+hdlInputFile {{VHDL_FL_OPTS}}
+{{/VHDL_FL_OPTS}}
+
+# Step 3: Import all HDL sources
+hdlImport
+
+# Step 4: Set output netlist
+hdlOutputFile -add -f verilog {{TOP_NETLIST_NAME}}.vg
+
+# Step 5: Synthesize
+hdlSynthesize {{HDL_SYNTH_EXTRA}} {{TOP_MODULE}}

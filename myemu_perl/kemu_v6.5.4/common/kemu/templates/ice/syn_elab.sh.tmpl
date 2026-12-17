@@ -1,0 +1,31 @@
+#!/bin/csh -fe
+# === Elaboration & Synthesis (vaelab) ===
+#   vaelab — Elaborate + synthesize → gate-level Verilog netlist (.vg)
+#     -work <lib>            Working library
+#     <top_module>           Top-level module to synthesize
+#     -outputVlog <file>     Output Verilog netlist
+#     Passthrough options (via --vaelab-opt):
+#       -O<0-4>                Optimization level (0=none, 4=max)
+#       -no_autouniquify       Disable automatic uniquification
+#       -stats                 Print area/timing statistics
+#       -gen_script            Generate commands only (dry-run)
+#       -allow_duplicate_modules  Allow duplicate module definitions
+#       +delay_mode_zero       Zero-delay mode for synthesis
+#     Skip-module options (via --dummy-module):
+#       -SkipModule "+skipModule <mod1> <mod2> ..."
+#
+# Reference: xecmdref.pdf "vaelab", WXE 24.05
+
+{{#ELAB_TASKS}}
+vaelab \
+  {{MODULE}} \
+  -outputVlog {{NETLIST_NAME}}.vg {{VALIB_OPT}}\
+  -keepAllFlipFlop{{EXTRA_VAELAB_OPT}}
+
+{{/ELAB_TASKS}}
+{{^ELAB_TASKS}}
+vaelab \
+  {{TOP_MODULE}} \
+  -outputVlog {{TOP_NETLIST_NAME}}.vg {{VALIB_OPT}}\
+  -keepAllFlipFlop{{EXTRA_VAELAB_OPT}}
+{{/ELAB_TASKS}}

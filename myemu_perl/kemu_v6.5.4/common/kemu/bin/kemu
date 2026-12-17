@@ -1,0 +1,19 @@
+#!/usr/bin/perl
+# ====================================================================================
+# Tool Name: kemu (Palladium Emulation Orchestrator)
+# Function Description: Unified scheduling center, responsible for parsing semantics
+#                       from the command line, driving script generation, and
+#                       controlling the execution flow.
+# ====================================================================================
+
+use strict;
+use warnings;
+use utf8;
+use FindBin;
+use lib "$FindBin::Bin/../lib";
+
+use Kemu::CLI;
+
+our $VERSION = "6.5.4";
+
+exit Kemu::CLI->new->run(@ARGV);

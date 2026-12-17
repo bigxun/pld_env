@@ -1,0 +1,52 @@
+puts "================================================="
+puts "\[KEMU\] Environment Variables Dump:"
+foreach key [lsort [array names ::env]] {
+    puts "  $key = $::env($key)"
+}
+puts "================================================="
+
+# ===========================================================================
+# Stage: IMPT — Netlist Import into QTDB Database
+# ===========================================================================
+# This template generates impt.qel for xeCompile execution.
+#
+# === Import Options ===
+#   importOption {mode <full|incr>} — full=overwrite, incr=incremental
+#   importOption {library <lib>}    — target design library
+#   refLib qtref generic            — cell library search order
+#   netlistFile {verilog <file>.vg} — gate-level netlist to import
+#   designImport                    — execute import
+#
+# Reference: compileICE.pdf "Importing a Netlist", WXE 24.05
+
+# Step 1: Set import mode
+importOption {mode {{IMPORT_MODE}}}
+
+# Step 2: Set reference library search order
+refLib qtref generic
+
+# Step 3: Set target design library
+importOption {protection on}
+importOption {library {{TOP_LIB}}}
+
+# Step 4: Select netlist file (from synthesis output)
+{{#EXTRA_NETLISTS_BLOCK}}
+{{EXTRA_NETLISTS_BLOCK}}
+{{/EXTRA_NETLISTS_BLOCK}}
+{{#ELAB_TASKS}}
+netlistFile {verilog {{NETLIST_NAME}}.vg}
+{{/ELAB_TASKS}}
+{{^ELAB_TASKS}}
+{{#HAS_LOCAL_VG}}
+netlistFile {verilog {{TOP_NETLIST_NAME}}.vg}
+{{/HAS_LOCAL_VG}}
+{{/ELAB_TASKS}}
+
+# Step 5: Execute import
+{{#USER_COMMAND_PRE_IMPORT}}
+{{USER_COMMAND_PRE_IMPORT}}
+{{/USER_COMMAND_PRE_IMPORT}}
+designImport{{EXTRA_DESIGNIMPORT_OPT}}
+{{#USER_COMMAND_POST_IMPORT}}
+{{USER_COMMAND_POST_IMPORT}}
+{{/USER_COMMAND_POST_IMPORT}}
