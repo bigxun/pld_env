@@ -5,14 +5,14 @@
 When designing, editing, or reviewing anything related to Cadence Palladium (ICE, IXCOM/SA, `vavlog`, `vavhdl`, `vaelab`, `vlan`, `vhan`, `ixcom`, `xeCompile`, `xeDebug`, `xrun` SA, QEL/XEL scripts, `va.lib`, `libmaprc`, `computeFarm.json`, or `XE_*`/`DBE_HOST` env vars):
 
 1. **Never guess CLI flags, XEL/QEL commands, file formats, or defaults from memory.**
-2. **Always verify exact syntax against the local WXE 24.05 official manuals** under `/home/chen/proj/Cadence/wxe_doc/` (`xecmdref.pdf`, `compileICE.pdf`, `compileIXCOM.pdf`, `emulator.pdf`, `DebuggingDesigns.pdf`) and activate the `palladium-wxe-docs` skill before emitting specifications, templates, or wrapper code.
+2. **Always verify exact syntax against the local WXE 25.08 official manuals** under `${WXE_DOC_DIR}/` (`xecmdref.pdf`, `compileICE.pdf`, `compileIXCOM.pdf`, `emulator.pdf`, `DebuggingDesigns.pdf`, `xceliumIXCOM.pdf`, where `WXE_DOC_DIR` points directly to the directory containing those PDFs) and activate the `palladium-wxe-docs` skill before emitting specifications, templates, or wrapper code.
 3. **Cite evidence**: For every new or modified Palladium tool option, QEL command, or JSON schema field, record or cite the verifying PDF filename and page number in the design doc or review summary.
 
 ## KEMU Project Invariants
 
 - **Shell target**: Generated runner scripts use `tcsh`/`csh` (`#!/usr/bin/env tcsh`, `setenv`, `source`, explicit `$status` checks; never `bash` or `export`).
 - **Strict env isolation**: Runtime environment variables and `EMU_ROOT` come solely from `database.toml` (`[env].emu_root` and `[env.vars]`); Python code must not read external shell `os.environ` for compilation/simulation paths.
-- **Keep `kemu` core lean**: Standalone preprocessing utilities (filelist cleaning, `computeFarm.json` generation, DE clock-table to `clocks.qel` conversion) belong under `tools/` sharing the same `database.toml`.
+- **Keep `kemu` core lean (Template vs `tools/` boundary)**: Jinja2 templates (`templates/`) are only for scripts/configs whose skeleton is mostly fixed while a few fields vary per database, build, or session. Artifacts generated once per project/RTL/CRG cycle (e.g., DE CRG clock-table to `clocks.qel`, cluster `computeFarm.json`, Verdi Lib) must NOT be Jinja2 templates—implement them as standalone scripts under `tools/` sharing the same `database.toml`.
 - **Strict over flexible (no redundant syntax)**: Keep CLI flags, config schema, and interfaces rigid and canonical—never add redundant compatibility aliases, fallback shims, or dual-input conveniences (e.g., use `--db` only, never `-db` + `--db`). Fewer branches mean less code and lower maintenance cost; `kemu` is a simple, maintainable template-rendering and executable-script scheduling tool, not a flexible general-purpose framework.
 
 ## Git Collaboration, Pull Request & Review Workflow
@@ -25,6 +25,24 @@ This repository has multiple contributors (`ChinaChenGuang`, `bigxun`). Always f
 4. **Push the branch**: Push to GitHub (`git push -u origin <branch>`).
 5. **Open a PR & request collaborator review**: Create a Pull Request into `main` (`gh pr create --base main --head <branch>`) and request review (`--reviewer bigxun` when authored by `ChinaChenGuang`, or `--reviewer ChinaChenGuang` when authored by `bigxun`). Wait for explicit approval before merging; push follow-up fixes to the same PR branch if changes are requested.
 6. **Delete remote & local branch after merge**: Once merged into `main`, delete the remote branch (`git push origin --delete <branch>`, if not auto-deleted by GitHub), switch back to `main`, run `git pull origin main --prune`, and delete the local branch (`git branch -d <branch>`).
+
+## Session-Start Sync & Cross-Agent Handoff Protocol
+
+To keep both contributors (`ChinaChenGuang`, `bigxun`) and their local AI agents (`Antigravity` / `Qoder`) dynamically in sync without extra infrastructure, use GitHub PRs as the shared status bus:
+
+1. **Session-Start / On-Demand Sync Check (read-only)**: When starting a new working session or checking sync on demand, inspect all open PRs, reviews, and latest comments via `gh api` (plus local `main` vs `origin/main` and merged branch status) and report a concise prioritized list:
+   - **Action needed by me**: Collaborator PRs requesting my review or re-review (`STATUS: READY_FOR_REVIEW`).
+   - **Updates on my PRs**: PRs with `CHANGES_REQUESTED` needing fixes, or `APPROVED` ready to merge and clean up branches.
+   - **Local sync hygiene**: Local `main` behind `origin/main`, or already-merged local branches not yet deleted.
+2. **Cross-Agent Handoff Notification**: Whenever an AI agent opens a PR, pushes fixes for re-review, or submits a review, it must:
+   - Assign the collaborator as reviewer (`bigxun` <-> `ChinaChenGuang`).
+   - Include a single-line structured handoff marker with an `@mention` in the PR comment or review body so the other contributor's AI agent can deterministically identify ownership on its next sync:
+     - `STATUS: READY_FOR_REVIEW` — new PR opened or requested fixes pushed for re-review
+     - `STATUS: CHANGES_REQUESTED` — review feedback requiring follow-up changes
+     - `STATUS: APPROVED_READY_TO_MERGE` — approved; ready for the author to merge and delete the branch
+3. **Immediate Bug-Fix & Real-Time PR Monitoring**:
+   - When an unambiguous bug or collaborator `CHANGES_REQUESTED` defect is confirmed, fix it immediately (with targeted regression tests), re-run the full `unittest` suite, push to the PR branch, and notify `@collaborator` with `STATUS: READY_FOR_REVIEW`.
+   - **Event-Driven Open-PR Monitoring Only (No Standing Cron Polling)**: Both contributors' AI agents (`Antigravity` and `Qoder`) must **NOT** run standing periodic cron/polling tasks (e.g., `*/10 10-20 * * *`), as repeated model wakeups consume tokens unnecessarily. Instead, run zero-token `gh event listen --resource <pr_url> --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1` in the background **only** for newly opened PRs and existing open PRs (and read the PR's current state immediately after attaching, since earlier events are not replayed). Discover brand-new collaborator PRs via Session-Start / On-Demand Sync Check (rule #1) rather than background cron polling.
 
 ## Beginner-Friendly Line-by-Line Code Review
 

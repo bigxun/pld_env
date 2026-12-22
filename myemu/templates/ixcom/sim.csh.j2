@@ -1,34 +1,41 @@
 {% include 'shared/_env_header.csh.j2' %}
 {## =========================================================================== ##}
-{## Stage: IXCOM Simulation Run (xrun -R)                                       ##}
-{## Reference: DebuggingDesigns.pdf P14, emulator.pdf P15-P16, WXE 24.05        ##}
+{## Stage: IXCOM Simulation Run (xeDebug runtime)                               ##}
+{## Reference: xecmdref.pdf P243-P249 (xeDebug syntax / options),               ##}
+{##            DebuggingDesigns.pdf P15/P26-P28/P49-P50 (SA run with xeDebug),  ##}
+{##            compileIXCOM.pdf P92 (run entry: xeDebug <input_tcl>),           ##}
+{##            emulator.pdf P13-P15 (XE_HOST / XE_HOST_FILE),                   ##}
+{## Note: -xmlibdirname / --input (and opts such as --ncsim / -xmfatal /      ##}
+{##       +AUTOTERM / -sv_lib) are project-proven and absent from the         ##}
+{##       documented xeDebug option set (xecmdref.pdf P243-P249)              ##}
 {## =========================================================================== ##}
 {% if et3confg %}
 unsetenv XE_HOST
 setenv XE_HOST_FILE '{{ et3confg }}'
 {% elif emu_host %}
+unsetenv XE_HOST_FILE
 setenv XE_HOST '{{ emu_host }}'
 {% endif %}
 
-set DB_ARG = ""
 {% if db_path %}
-if ( -d "{{ db_path }}" ) then
-    set DB_ARG = "-xmlibdirname {{ db_path }}"
-else
-    echo "ERROR: IXCOM database directory not found: {{ db_path }}"
+if ( ! -d "{{ db_path }}/hw_lib" ) then
+    echo "ERROR: IXCOM snapshot directory not found: {{ db_path }}/hw_lib"
     exit 1
+endif
+if ( -l "./hw_lib" ) then
+    ln -snf "{{ db_path }}/hw_lib" ./hw_lib
+    if ( $status != 0 ) exit $status
+else if ( ! -e "./hw_lib" ) then
+    ln -snf "{{ db_path }}/hw_lib" ./hw_lib
+    if ( $status != 0 ) exit $status
 endif
 {% endif %}
 
-{{ cmd | default('xrun') }} -R $DB_ARG \
+xeDebug \
+  -xmlibdirname hw_lib \
 {% for opt in opts %}
   {{ opt }} \
 {% endfor %}
-  -l sim.log \
-  -input {{ run_tcl | default('run.tcl') }}
+  --input {{ run_tcl | default('run.tcl', true) }}
 set rc = $status
 if ( $rc != 0 ) exit $rc
-{% for line in extra_lines %}
-{{ line }}
-if ( $status != 0 ) exit $status
-{% endfor %}

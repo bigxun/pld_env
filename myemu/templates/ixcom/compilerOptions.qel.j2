@@ -1,0 +1,14 @@
+{## =========================================================================== ##}
+{## IXCOM Compiler Options QEL File (compilerOptions.qel)                       ##}
+{## Reference: compileIXCOM.pdf P47-P48/P185-P187, xecmdref.pdf P339-P341/P997  ##}
+{## Auto-loaded by `ixcom` when invoking `xeCompile` on `ixcom.qel` (WXE 25.08) ##}
+{## =========================================================================== ##}
+{% for line in compiler_options %}
+{{ line }}
+{% endfor %}
+{% if tie_nets %}
+source ./tieNet.qel
+{% endif %}
+{% if keep_nets %}
+source ./keepNet.qel
+{% endif %}
