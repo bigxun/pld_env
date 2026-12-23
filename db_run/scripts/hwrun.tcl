@@ -13,6 +13,7 @@ run -swap
 
 ####ICE Mode cfg
 #xeset mtHost
+#xc on -xt0 -zt0 -tbrun
 #run -nowait
 
 
